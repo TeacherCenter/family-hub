@@ -1,0 +1,41 @@
+224222b chore: trigger deploy with updated firebase secret
+15a5665 security: remove firebase credentials from repo and add to gitignore
+533dc24 feat: add profile edit functionality with proper button layout
+132cfbd fix: profile delete buttons now use profile ID instead of array index
+9f07b62 fix: resolve all medium-priority bugs - listener accumulation, index shifting, race conditions
+d479635 fix: critical security and data corruption bugs
+8ca8916 fix: critical calendar bugs - listener leak, duplicate handlers, mobile layout
+8d84014 feat: add day/week/month view modes to calendar
+bd155ae feat: enhance tasks and calendar UI
+512f33b style: update budget page to pastel color palette
+be2d606 trigger: deploy with Firebase env secrets
+2e2715c fix: set correct entryPoint for Firebase Hosting deployment
+bcd182a trigger: deploy to Firebase Hosting
+437f7fb ci: switch to Firebase Hosting deployment
+b6efefd revert: use base path / for Firebase Hosting
+6ce0501 ci: pass Firebase env vars to build via GitHub Secrets
+310269f fix: set base path to /family-hub/ for GitHub Pages deployment
+98438b3 refactor: consolidate dialog handlers using factory pattern
+2fba0f4 Architectural refactoring: modular handlers, factory patterns, and data normalization (#1)
+8cde1b2 feat: browser notifications for calendar events and tasks
+7064197 fix: set base path to / for Firebase Hosting
+c254dc6 feat: add Firebase config + deploy to Firebase Hosting
+24c2e74 feat: migrate to Firebase Realtime Database + Hosting
+11e5ebc chore: start with empty state, no demo data
+d2f554f fix: recipe ingredients push as {text,checked} objects
+4c0cc2a fix: complete all 14 audit items
+c481e59 Add Recipes: drag-and-drop to meal planner, auto-add ingredients to groceries
+0111466 Bug fixes: profiles/tasks sync, budget NaN, stale form values, timeAgo future dates
+cc1c617 Add pastel grocery category headers + PWA install support
+1eb4503 Add notifications: bell with badge, notifications view, reminders, browser push API
+1e3fc5f Budget: edit/delete categories, add new categories
+21ef93b Grocery categories, delete transactions/profiles, add profiles
+9be33ce Fix syntax error: budget handlers were outside bind() function
+6807d06 Fix budget circle, enlarge calendar, make everything editable
+5301ad9 Add Budget/Spending view with categories, progress bars, and transactions
+907c251 Wire up Calendar, Lists, and Profiles nav views
+ebc28fd Redesign: clean minimal UI with per-person task cards and circle nav
+0a9b322 Revert to GitHub Actions Pages deployment
+ef6645d Switch to gh-pages branch deployment
+6c5712a Add family-hub-starter app and GitHub Pages deployment
+e81446f Initial commit

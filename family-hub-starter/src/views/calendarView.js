@@ -42,6 +42,15 @@ const formatDayLabel = (date) => {
   return date.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 };
 
+const eDateSort = (a, b) => a.date.localeCompare(b.date) || (a.time || '').localeCompare(b.time || '');
+
+const formatAgendaDate = (iso, time) => {
+  const d = new Date(iso + 'T00:00:00');
+  const dateLabel = d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  const t = time && time !== 'Anytime' ? ` · ${time}` : '';
+  return `${dateLabel}${t}`;
+};
+
 function renderMonthView() {
   const year  = state.currentDate.getFullYear();
   const month = state.currentDate.getMonth();
@@ -82,7 +91,7 @@ function renderMonthView() {
             const e = evts[0];
             const color = getPersonColor(e.personId);
             eventHtml = `
-              <div class="cal-evt ${color}" data-cal-date="${iso}">
+              <div class="cal-evt ${color}" data-cal-date="${iso}" data-event-id="${e.id}">
                 ${e.emoji || '📅'} ${escapeHtml(e.title)}
                 <button class="cal-evt-del" data-del-event="${e.id}" type="button" aria-label="Remove">×</button>
               </div>`;
@@ -138,7 +147,7 @@ function renderWeekView() {
     } else if (evts.length === 1) {
       const e = evts[0];
       const color = getPersonColor(e.personId);
-      eventsHtml = `<div class="cal-evt ${color} cal-week-evt" data-cal-date="${iso}">${e.emoji || '📅'} ${escapeHtml(e.title)}</div>`;
+      eventsHtml = `<div class="cal-evt ${color} cal-week-evt" data-cal-date="${iso}" data-event-id="${e.id}">${e.emoji || '📅'} ${escapeHtml(e.title)}</div>`;
     } else {
       const firstEmoji = evts[0].emoji || '📅';
       eventsHtml = `<div class="cal-evt-badge cal-week-evt" data-day-detail="${iso}" title="Click to see ${evts.length} events">${firstEmoji} ${evts.length}</div>`;
@@ -227,6 +236,13 @@ export function renderCalendar() {
   let headersHtml = '';
   let gridHtml = '';
   const todayISO = todayStr();
+  const agendaEnd = new Date();
+  agendaEnd.setDate(agendaEnd.getDate() + 14);
+  const agendaEndIso = agendaEnd.toISOString().slice(0, 10);
+  const upcomingAgenda = state.events
+    .filter(e => e.date >= todayISO && e.date <= agendaEndIso)
+    .sort((a, b) => eDateSort(a, b))
+    .slice(0, 8);
 
   switch(state.calendarViewMode) {
     case 'week': {
@@ -260,6 +276,23 @@ export function renderCalendar() {
       </div>
 
       ${gridHtml}
+
+      <div class="calendar-side-cards">
+        <div class="today-card insight-card" style="margin-top:14px">
+          <div class="calendar-side-title-row">
+            <h2 class="today-date" style="font-size:1.05rem;margin-bottom:0">Next 2 Weeks</h2>
+            <button class="icon-btn" type="button" data-cal-quick-open="true">+ Add</button>
+          </div>
+          ${upcomingAgenda.length
+            ? `<ul class="insight-list">${upcomingAgenda.map(e => `
+              <li>
+                <span>${e.emoji || '📅'} ${escapeHtml(e.title)}</span>
+                <small>${formatAgendaDate(e.date, e.time)}${e.person ? ` · ${escapeHtml(e.person)}` : ''}</small>
+              </li>
+            `).join('')}</ul>`
+            : '<p class="insight-sub">No upcoming events. Add one to start planning.</p>'}
+        </div>
+      </div>
 
       <!-- Day Detail Dialog -->
       <dialog class="event-dialog" id="cal-day-detail-dialog">

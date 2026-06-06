@@ -1,5 +1,21 @@
 import { state } from '../main.js';
-import { TIME_ICONS, TIME_LABELS } from '../utils/constants.js';
+import { TIME_ICONS, TIME_LABELS, escapeHtml } from '../utils/constants.js';
+
+function getTaskProfile(task) {
+  if (task.personId != null) {
+    const byId = state.profiles.find(p => p.id === Number(task.personId));
+    if (byId) return byId;
+  }
+  if (task.person) return state.profiles.find(p => p.name === task.person) || null;
+  return null;
+}
+
+function getTasksForProfile(profileId) {
+  return state.tasks.filter(task => {
+    const profile = getTaskProfile(task);
+    return profileId == null ? !profile : profile?.id === profileId;
+  });
+}
 
 function renderTaskCard(task) {
   return `
@@ -7,7 +23,7 @@ function renderTaskCard(task) {
       <div class="task-emoji-area"><span class="task-emoji">${task.emoji}</span></div>
       <div class="task-footer">
         <div style="flex:1;min-width:0">
-          <span class="task-title">${task.title}</span>
+          <span class="task-title">${escapeHtml(task.title)}</span>
           ${task.reminderTime ? `<div style="font-size:0.68rem;color:var(--muted);font-weight:700;margin-top:2px">🔔 ${task.reminderTime}</div>` : ''}
         </div>
         <div class="task-actions">
@@ -20,8 +36,7 @@ function renderTaskCard(task) {
     </div>`;
 }
 
-function renderPersonCard(person) {
-  const allTasks = state.tasks.filter(t => t.person === person.name);
+function renderPersonCard(person, allTasks) {
   const done = allTasks.filter(t => t.done).length;
   const pct  = allTasks.length ? Math.round((done / allTasks.length) * 100) : 0;
 
@@ -48,7 +63,7 @@ function renderPersonCard(person) {
       <div class="person-header">
         <div class="person-avatar">${person.emoji}</div>
         <div class="person-meta">
-          <h2 class="person-name">${person.name}</h2>
+          <h2 class="person-name">${escapeHtml(person.name)}</h2>
           <div class="progress-wrap">
             <div class="progress-bar"><div class="progress-fill" style="width:${pct}%"></div></div>
             <span class="progress-text">${done}/${allTasks.length}</span>
@@ -61,6 +76,16 @@ function renderPersonCard(person) {
 }
 
 export function renderTasks() {
+  const cards = state.profiles.map(profile => renderPersonCard(profile, getTasksForProfile(profile.id)));
+  const fallbackTasks = getTasksForProfile(null);
+  if (fallbackTasks.length > 0 || state.profiles.length === 0) {
+    cards.push(renderPersonCard({
+      name: state.profiles.length === 0 ? 'Family' : 'Unassigned',
+      emoji: '🏠',
+      color: 'lavender',
+    }, fallbackTasks));
+  }
+
   return `
     <div class="page tasks-page">
       <div class="tasks-header" style="margin-bottom:0">
@@ -69,7 +94,7 @@ export function renderTasks() {
         <div class="tasks-nav"></div>
       </div>
       <div class="persons-grid">
-        ${state.profiles.map(renderPersonCard).join('')}
+        ${cards.join('')}
       </div>
       <button class="fab" id="open-task-dialog" type="button" aria-label="Add task">+</button>
       <dialog class="event-dialog" id="task-dialog">
@@ -77,10 +102,9 @@ export function renderTasks() {
           <button class="close-btn" type="button" id="task-close">×</button>
           <p class="eyebrow">New Task</p>
           <label>Person
-            <select name="person">
-              ${state.profiles.length === 0
-                ? '<option value="Family">Family</option>'
-                : state.profiles.map(p => `<option>${p.name}</option>`).join('')}
+            <select name="personId">
+              <option value="">Family</option>
+              ${state.profiles.map(p => `<option value="${p.id}">${escapeHtml(p.name)}</option>`).join('')}
             </select>
           </label>
           <label>Time of Day
@@ -95,6 +119,16 @@ export function renderTasks() {
           <label style="flex-direction:row;align-items:center;gap:10px;font-size:0.9rem">
             <input type="checkbox" name="reminder" value="1" checked style="width:18px;height:18px;accent-color:var(--lavender-acc)">
             <span>🔔 Enable reminder</span>
+          </label>
+          <label>Reminder mode
+            <select name="reminderPreset">
+              <option value="auto">Use time of day</option>
+              <option value="morning">Morning (08:00)</option>
+              <option value="afternoon">Afternoon (12:00)</option>
+              <option value="evening">Evening (18:00)</option>
+              <option value="custom">Custom time</option>
+              <option value="none">No reminder</option>
+            </select>
           </label>
           <label>Reminder time <small style="font-weight:500;color:var(--muted)">(optional — leave blank to use time-of-day)</small>
             <input name="reminderTime" type="time">

@@ -4,6 +4,7 @@ import { todayStr } from '../utils/constants.js';
 export function renderBudget() {
   const { budgetTab, budgetViewMonth, budget } = state;
   const { periodAmount, periodType, categories, transactions } = budget;
+  const todayDate = new Date(todayStr() + 'T00:00:00');
 
   // Filter transactions for the current viewing month
   const txnsInMonth = transactions.filter(t => {
@@ -125,8 +126,8 @@ export function renderBudget() {
       <div class="bills-list">
         ${state.bills.length === 0
           ? `<p style="color:var(--muted);text-align:center;padding:16px 0 8px">No bills added yet 📬</p>`
-          : state.bills.slice().sort((a,b) => a.dueDate.localeCompare(b.dueDate)).map((b, i) => {
-              const daysUntil = Math.ceil((new Date(b.dueDate) - new Date(todayStr())) / 86400000);
+            : state.bills.slice().sort((a,b) => a.dueDate.localeCompare(b.dueDate)).map((b) => {
+              const daysUntil = Math.ceil((new Date(b.dueDate + 'T00:00:00') - todayDate) / 86400000);
               const overdue   = daysUntil < 0;
               const dueSoon   = daysUntil >= 0 && daysUntil <= 3;
               const statusCls = b.paid ? 'bill-paid' : overdue ? 'bill-overdue' : dueSoon ? 'bill-soon' : '';
@@ -141,8 +142,8 @@ export function renderBudget() {
                 <div class="bill-right">
                   <span class="bill-amt">$${Number(b.amount).toFixed(2)}</span>
                   <span class="bill-status-badge ${statusCls}">${statusLabel}</span>
-                  <button class="bill-paid-btn${b.paid ? ' paid' : ''}" data-toggle-bill="${i}" type="button" title="${b.paid ? 'Mark unpaid' : 'Mark paid'}">${b.paid ? '✓' : '○'}</button>
-                  <button class="del-sm" data-del-bill="${i}" type="button" aria-label="Delete">×</button>
+                  <button class="bill-paid-btn${b.paid ? ' paid' : ''}" data-toggle-bill="${b.id}" type="button" title="${b.paid ? 'Mark unpaid' : 'Mark paid'}">${b.paid ? '✓' : '○'}</button>
+                  <button class="del-sm" data-del-bill="${b.id}" type="button" aria-label="Delete">×</button>
                 </div>
               </div>`;
             }).join('')}
@@ -165,7 +166,7 @@ export function renderBudget() {
           </label>
           <label style="flex-direction:row;align-items:center;gap:10px;font-size:0.9rem">
             <input type="checkbox" name="reminder" value="1" checked style="width:18px;height:18px;accent-color:var(--lavender-acc)">
-            <span>🔔 Remind me 3 days before due</span>
+            <span>🔔 Remind me 3 days before, 1 day before, and on the due date</span>
           </label>
           <button class="primary-btn full" type="submit">Save Bill</button>
         </form>

@@ -1,12 +1,18 @@
 import './styles.css';
 import { initialState } from './state/initialState.js';
-import { saveState, loadState, getFirebaseReady } from './state/persistence.js';
+import { saveState, loadState, getSyncStatus, getLastSyncTime } from './state/persistence.js';
+import { initializeFirebaseSession } from './firebase.js';
+import { getSetupState } from './state/setup.js';
 import {
   NAV_ITEMS, GROCERY_PALETTE, ALL_DAYS,
   todayStr, fmtShort, fmtLong, todayDayShort, isDueToday, isCompletedToday, dayLabel, dayPickerHtml
 } from './utils/constants.js';
 import { scheduleNotifs, requestNotifPermission } from './utils/notificationScheduler.js';
+import { initializeCloudMessaging } from './utils/cloudMessaging.js';
+import { startParentAlerts } from './utils/parentAlerts.js';
+import { initDebugModeFromUrl } from './utils/debugAudit.js';
 import { renderHome } from './views/homeView.js';
+import { renderSetup } from './views/setupView.js';
 import { renderTasks } from './views/tasksView.js';
 import { renderMeals } from './views/mealsView.js';
 import { renderGroceries } from './views/groceriesView.js';
@@ -31,8 +37,53 @@ import { setupProfiles } from './handlers/handlersProfiles.js';
 import { setupChores } from './handlers/handlersChores.js';
 import { setupRewards } from './handlers/handlersRewards.js';
 import { setupRoutines } from './handlers/handlersRoutines.js';
+import { setupOnboarding } from './handlers/handlersSetup.js';
 
 export const state = { ...initialState };
+
+function renderConflictBanner() {
+  const conflicts = Array.isArray(state.syncConflicts) ? state.syncConflicts : [];
+  if (!conflicts.length) return '';
+
+  const latest = conflicts[0];
+  const fieldLabel = `${latest.collection} #${latest.itemId} · ${latest.field}`;
+  return `
+    <div class="sync-banner" role="status" aria-live="polite">
+      <div class="sync-banner-copy">
+        <strong>Sync conflict detected</strong>
+        <span>Review ${conflicts.length} conflict${conflicts.length === 1 ? '' : 's'} (${fieldLabel}).</span>
+      </div>
+      <div class="sync-banner-actions">
+        <button class="icon-btn" type="button" data-review-conflicts="true">Review</button>
+        <button class="icon-btn" type="button" data-dismiss-conflict="${latest.id}">Dismiss latest</button>
+      </div>
+    </div>`;
+}
+
+function renderSyncStatusStrip() {
+  const sync = getSyncStatus();
+  const online = navigator.onLine;
+  const lastSync = getLastSyncTime();
+
+  const statusLabel = !online
+    ? 'Offline'
+    : sync === 'syncing'
+      ? 'Syncing'
+      : sync === 'error'
+        ? 'Sync issue'
+        : 'Synced';
+
+  const detail = !lastSync
+    ? 'No cloud sync yet'
+    : `Last sync ${lastSync.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
+
+  return `
+    <div class="sync-status-strip ${online ? 'online' : 'offline'} ${sync === 'error' ? 'error' : ''}" role="status" aria-live="polite">
+      <span class="sync-status-dot"></span>
+      <span class="sync-status-label">${statusLabel}</span>
+      <span class="sync-status-detail">${detail}</span>
+    </div>`;
+}
 
 // ── helpers ───────────────────────────────────────────────────────────────────
 
@@ -77,6 +128,13 @@ function render() {
     case 'routines':  app.innerHTML = renderRoutines();   break;
     default:          app.innerHTML = renderHome();
   }
+
+  const page = app.querySelector('.page');
+  if (page) {
+    const banner = renderConflictBanner();
+    if (banner) page.insertAdjacentHTML('afterbegin', banner);
+  }
+
   bind();
 }
 
@@ -96,8 +154,33 @@ function bind() {
   setupRoutines(state, render);
 }
 
+async function bootApp() {
+  await initializeFirebaseSession();
+  await loadState(state);
+  render();
+  startParentAlerts(state, render);
+  await requestNotifPermission(state);
+  await initializeCloudMessaging();
+}
+
+function renderSetupScreen() {
+  const app = document.querySelector('#app');
+  app.innerHTML = renderSetup(getSetupState());
+  setupOnboarding(() => {
+    bootApp().catch(() => render());
+  });
+}
+
 // ── boot ──────────────────────────────────────────────────────────────────────
 
-render(); // render immediately with default state
-loadState(state).then(() => { render(); }).catch(() => render());
-requestNotifPermission(state);
+if (!getSetupState().complete) {
+  initDebugModeFromUrl();
+  renderSetupScreen();
+} else {
+  initDebugModeFromUrl();
+  render(); // render immediately with default state
+  bootApp().catch(() => render());
+}
+
+window.addEventListener('online', () => render());
+window.addEventListener('offline', () => render());
