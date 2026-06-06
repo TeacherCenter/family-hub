@@ -12,7 +12,7 @@ export function renderRewards() {
 
   const rewardCards = state.rewards.map((r, ri) => {
     const redeemOptions = kids.map(k =>
-      `<button class="redeem-btn" data-redeem-reward="${ri}" data-redeem-for="${k.name}" type="button"${(k.points || 0) < r.cost ? ' disabled' : ''}>${k.name}</button>`
+      `<button class="redeem-btn" data-redeem-reward="${ri}" data-redeem-kid-id="${k.id}" type="button"${(k.points || 0) < r.cost ? ' disabled' : ''}>${k.name}</button>`
     ).join('');
     return `
       <div class="reward-card">

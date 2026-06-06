@@ -1,7 +1,30 @@
 // Notifications handlers
+import { sendParentAlert } from '../utils/parentAlerts.js';
+import { resolveSyncConflict, dismissSyncConflict } from '../state/persistence.js';
+import { clearAuditEvents } from '../utils/debugAudit.js';
+
 export function setupNotifications(state, render) {
+  document.querySelectorAll('[data-conflict-apply]').forEach(btn =>
+    btn.addEventListener('click', () => {
+      const conflictId = btn.dataset.conflictApply;
+      const source = btn.dataset.conflictSource || 'local';
+      resolveSyncConflict(state, conflictId, source);
+      render();
+    }));
+
+  document.querySelectorAll('[data-conflict-dismiss]').forEach(btn =>
+    btn.addEventListener('click', () => {
+      dismissSyncConflict(state, btn.dataset.conflictDismiss);
+      render();
+    }));
+
   document.querySelector('#mark-all-read')?.addEventListener('click', () => {
     state.notifications.forEach(n => n.read = true); render();
+  });
+
+  document.querySelector('#clear-debug-timeline')?.addEventListener('click', () => {
+    clearAuditEvents();
+    render();
   });
 
   document.querySelectorAll('[data-read-notif]').forEach(btn =>
@@ -46,5 +69,25 @@ export function setupNotifications(state, render) {
     notifDialog.close();
     e.currentTarget.reset();
     render();
+  });
+
+  const parentDialog = document.querySelector('#parent-alert-dialog');
+  document.querySelector('#send-parent-alert-btn')?.addEventListener('click', () => {
+    parentDialog.showModal();
+  });
+
+  document.querySelector('#parent-alert-close')?.addEventListener('click', () => parentDialog.close());
+  document.querySelector('#parent-alert-form')?.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const data = new FormData(e.currentTarget);
+    const result = await sendParentAlert(data.get('title'), data.get('body'));
+
+    if (!result.ok) {
+      window.alert('Could not send alert. Please check Firebase connection and try again.');
+      return;
+    }
+
+    parentDialog.close();
+    e.currentTarget.reset();
   });
 }

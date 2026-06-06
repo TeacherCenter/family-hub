@@ -1,5 +1,17 @@
 import { state } from '../main.js';
-import { isDueToday, isCompletedToday, dayLabel, dayPickerHtml } from '../utils/constants.js';
+import { isDueToday, isCompletedToday, dayLabel, dayPickerHtml, escapeHtml } from '../utils/constants.js';
+
+function getChoreAssigneeLabel(chore) {
+  if (chore.assignedToId != null) {
+    const profile = state.profiles.find(p => p.id === Number(chore.assignedToId));
+    if (profile) return { name: profile.name, emoji: profile.emoji, type: profile.type };
+  }
+  if (chore.assignedTo) {
+    const legacyProfile = state.profiles.find(p => p.name === chore.assignedTo);
+    if (legacyProfile) return { name: legacyProfile.name, emoji: legacyProfile.emoji, type: legacyProfile.type };
+  }
+  return { name: 'Unassigned', emoji: '', type: '' };
+}
 
 export function renderChores() {
   const kids = state.profiles.filter(p => p.type === 'child');
@@ -8,24 +20,38 @@ export function renderChores() {
   // group chores due today by assignee
   const dueToday = state.chores.filter(c => isDueToday(c));
 
-  const byPerson = all.reduce((acc, p) => { acc[p.name] = []; return acc; }, {});
+  const byPerson = all.reduce((acc, p) => { acc[String(p.id)] = []; return acc; }, {});
   byPerson['Unassigned'] = [];
   dueToday.forEach(c => {
-    if (byPerson[c.assignedTo] !== undefined) byPerson[c.assignedTo].push(c);
-    else byPerson['Unassigned'].push(c);
+    const assignee = getChoreAssigneeLabel(c);
+    const profileId = state.profiles.find(p => p.name === assignee.name)?.id;
+    if (profileId != null && byPerson[String(profileId)] !== undefined) {
+      byPerson[String(profileId)].push(c);
+    } else {
+      byPerson['Unassigned'].push(c);
+    }
   });
 
   const sections = Object.entries(byPerson)
     .filter(([, list]) => list.length > 0)
-    .map(([person, list]) => {
-      const profile = all.find(p => p.name === person);
+    .map(([key, list]) => {
+      let personLabel = key;
+      let personEmoji = '';
+      let isUnassigned = key === 'Unassigned';
+      if (!isUnassigned) {
+        const profile = all.find(p => String(p.id) === key);
+        if (profile) {
+          personLabel = profile.name;
+          personEmoji = profile.emoji;
+        }
+      }
       const earnedPts = list.filter(c => isCompletedToday(c)).reduce((s, c) => s + (c.points || 0), 0);
       const totalPts  = list.reduce((s, c) => s + (c.points || 0), 0);
       return `
         <div class="chores-section">
           <div class="chores-section-title">
-            ${profile ? `<span>${profile.emoji}</span>` : ''}
-            <span>${person}</span>
+            ${personEmoji ? `<span>${personEmoji}</span>` : ''}
+            <span>${escapeHtml(personLabel)}</span>
             <span class="points-pill">⭐ ${earnedPts} / ${totalPts} pts</span>
           </div>
           ${list.map(c => {
@@ -34,7 +60,7 @@ export function renderChores() {
             <div class="chore-row${done ? ' chore-done' : ''}">
               <span class="chore-emoji">${c.emoji || '🧹'}</span>
               <div class="chore-info">
-                <div class="chore-title">${c.title}</div>
+                <div class="chore-title">${escapeHtml(c.title)}</div>
                 <div class="chore-meta">${dayLabel(c.days)}</div>
               </div>
               ${c.points ? `<span class="chore-pts">+${c.points}⭐</span>` : ''}
@@ -67,8 +93,8 @@ export function renderChores() {
           <label>Title <input required name="title" placeholder="Clean room"></label>
           <label>Emoji <input name="emoji" placeholder="🧹" maxlength="2" value="🧹"></label>
           <label>Assign to
-            <select name="assignedTo">
-              ${state.profiles.map(p => `<option value="${p.name}">${p.emoji} ${p.name}${p.type === 'child' ? ' 👶' : ''}</option>`).join('')}
+            <select name="assignedToId">
+              ${state.profiles.map(p => `<option value="${p.id}">${p.emoji} ${escapeHtml(p.name)}${p.type === 'child' ? ' 👶' : ''}</option>`).join('')}
             </select>
           </label>
           <label>Points reward <input name="points" type="number" min="0" max="999" placeholder="10" value="10"></label>

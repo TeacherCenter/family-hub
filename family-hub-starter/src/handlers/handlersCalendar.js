@@ -5,6 +5,19 @@ export function setupCalendar(state, render) {
   const calDialog = document.querySelector('#cal-dialog');
   const dayDetailDialog = document.querySelector('#cal-day-detail-dialog');
 
+  function openEventEditor(event) {
+    if (!event) return;
+    const dateInput = document.querySelector('#cal-date-input');
+    if (dateInput) dateInput.value = event.date;
+    document.querySelector('#cal-form [name=title]').value = event.title;
+    document.querySelector('#cal-form [name=category]').value = event.category || 'other';
+    document.querySelector('#cal-form [name=emoji]').value = event.emoji || getEmojiForCategory(event.category || 'other');
+    document.querySelector('#cal-form [name=time]').value = event.time || '';
+    document.querySelector('#cal-form [name=personId]').value = event.personId || '';
+    document.querySelector('#cal-form').dataset.editEventId = event.id;
+    calDialog.showModal();
+  }
+
   // Helper to render day detail events
   function renderDayDetailEvents(iso) {
     const evts = state.events.filter(e => e.date === iso);
@@ -91,15 +104,18 @@ export function setupCalendar(state, render) {
     e.preventDefault();
     const data = new FormData(e.currentTarget);
     const editEventId = e.currentTarget.dataset.editEventId;
+    const personIdValue = data.get('personId');
+    const personId = personIdValue ? Number(personIdValue) : null;
+    const person = personId == null ? null : state.profiles.find(p => p.id === personId);
 
     const eventData = {
       title: data.get('title'),
       date: data.get('date'),
       time: data.get('time') || 'Anytime',
-      person: data.get('person') || 'Family',
+      person: person?.name || 'Family',
       category: data.get('category') || 'other',
       emoji: data.get('emoji') || getEmojiForCategory(data.get('category') || 'other'),
-      personId: data.get('personId') || null
+      personId
     };
 
     if (editEventId) {
@@ -120,14 +136,22 @@ export function setupCalendar(state, render) {
   if (pageEl) {
     pageEl.addEventListener('click', (e) => {
       // Click on existing event
+      if (e.target.closest('[data-cal-quick-open]')) {
+        e.stopPropagation();
+        document.querySelector('#cal-form').dataset.editEventId = '';
+        document.querySelector('#cal-form').reset();
+        const dateInput = document.querySelector('#cal-date-input');
+        if (dateInput) dateInput.value = new Date().toISOString().slice(0, 10);
+        calDialog.showModal();
+        return;
+      }
+
+      // Click on existing event
       if (e.target.closest('[data-event-id]')) {
         const item = e.target.closest('[data-event-id]');
         const eventId = Number(item.dataset.eventId);
         const event = state.events.find(ev => ev.id === eventId);
-        if (event) {
-          renderDayDetailEvents(event.date);
-          dayDetailDialog.showModal();
-        }
+        if (event) openEventEditor(event);
         return;
       }
 
@@ -153,8 +177,8 @@ export function setupCalendar(state, render) {
         } else {
           document.querySelector('#cal-form').dataset.editEventId = '';
           const dateInput = document.querySelector('#cal-date-input');
-          if (dateInput) dateInput.value = cell.dataset.calDate;
           document.querySelector('#cal-form').reset();
+          if (dateInput) dateInput.value = cell.dataset.calDate;
           calDialog.showModal();
         }
         return;
@@ -167,11 +191,10 @@ export function setupCalendar(state, render) {
         const timeStr = hour < 12 ? `${hour}:00 AM` : (hour === 12 ? '12:00 PM' : `${hour - 12}:00 PM`);
 
         document.querySelector('#cal-form').dataset.editEventId = '';
-        document.querySelector('#cal-form [name=time]').value = timeStr;
         const dateInput = document.querySelector('#cal-date-input');
         const dayISO = state.currentDate.toISOString().slice(0, 10);
-        if (dateInput) dateInput.value = dayISO;
         document.querySelector('#cal-form').reset();
+        if (dateInput) dateInput.value = dayISO;
         document.querySelector('#cal-form [name=time]').value = timeStr;
         calDialog.showModal();
         return;
@@ -183,18 +206,8 @@ export function setupCalendar(state, render) {
         const eventId = Number(e.target.dataset.editDetailEvent);
         const event = state.events.find(ev => ev.id === eventId);
         if (!event) return;
-
-        const dateInput = document.querySelector('#cal-date-input');
-        if (dateInput) dateInput.value = event.date;
-        document.querySelector('#cal-form [name=title]').value = event.title;
-        document.querySelector('#cal-form [name=category]').value = event.category || 'other';
-        document.querySelector('#cal-form [name=emoji]').value = event.emoji || getEmojiForCategory(event.category || 'other');
-        document.querySelector('#cal-form [name=time]').value = event.time || '';
-        document.querySelector('#cal-form [name=personId]').value = event.personId || '';
-        document.querySelector('#cal-form').dataset.editEventId = eventId;
-
         dayDetailDialog.close();
-        calDialog.showModal();
+        openEventEditor(event);
         return;
       }
 

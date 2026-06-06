@@ -1,3 +1,5 @@
+import { NAV_ITEMS } from '../utils/constants.js';
+
 export const initialState = {
   view: 'home',
   currentDate: new Date(),
@@ -34,6 +36,10 @@ export const initialState = {
   recipes: [],
   profiles: [],
   notifications: [],
+  syncConflicts: [],
+  dashboardNavOrder: NAV_ITEMS.map(item => item.view),
+  dashboardIconLibrary: [],
+  dashboardIconMap: {},
   budget: {
     periodAmount: 0,
     periodType: 'monthly',

@@ -1,0 +1,81 @@
+{
+  "rules": {
+    "familyHub": {
+      "families": {
+        "$familyId": {
+          ".read": "auth != null",
+          ".write": "auth != null",
+          "state": {
+            ".read": "auth != null",
+            ".write": "auth != null",
+          },
+          "collections": {
+            ".read": "auth != null",
+            ".write": "auth != null",
+            "tasks": {
+              "$taskId": {
+                ".validate": "newData.hasChildren(['id'])"
+              }
+            },
+            "events": {
+              "$eventId": {
+                ".validate": "newData.hasChildren(['id'])"
+              }
+            },
+            "lists": {
+              "$listId": {
+                ".validate": "newData.hasChildren(['id'])"
+              }
+            },
+            "groceries": {
+              ".read": "auth != null",
+              ".write": "auth != null"
+            },
+            "budget": {
+              ".read": "auth != null",
+              ".write": "auth != null"
+            },
+            "meals": {
+              ".read": "auth != null",
+              ".write": "auth != null"
+            },
+            "$other": {
+              ".validate": false
+            }
+          },
+          "devices": {
+            "$uid": {
+              ".read": "auth != null && auth.uid === $uid",
+              ".write": "auth != null && auth.uid === $uid",
+              "$deviceId": {
+                "token": { ".validate": "newData.isString() && newData.val().length > 20" },
+                "deviceId": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
+                "updatedAt": { ".validate": "newData.isNumber()" },
+                "platform": { ".validate": "newData.isString()" },
+                "$other": { ".validate": false }
+              }
+            }
+          },
+          "alerts": {
+            "$alertId": {
+              ".read": "auth != null",
+              ".write": "auth != null",
+              "title": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
+              "body": { ".validate": "newData.isString() && newData.val().length <= 240" },
+              "createdAt": { ".validate": "newData.isNumber()" },
+              "createdBy": { ".validate": "newData.isString()" },
+              "$other": { ".validate": false }
+            }
+          },
+          "$other": {
+            ".validate": false
+          }
+        }
+      },
+      "$other": {
+        ".read": false,
+        ".write": false
+      }
+    }
+  }
+}

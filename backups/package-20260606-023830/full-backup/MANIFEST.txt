@@ -1,0 +1,14 @@
+created_at=20260606-023657
+project=teacher-fc068
+workspace=/workspaces/family-hub
+files:
+MANIFEST.txt
+family-hub-history.bundle
+family-hub-starter-complete.tgz
+family-hub-workspace.tgz
+firebase-rtdb-familyHub.json
+firebase-rtdb-full.json
+git-is-repo.txt
+git-log-200.txt
+git-remotes.txt
+git-status.txt
